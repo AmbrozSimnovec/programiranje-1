@@ -10,6 +10,13 @@ from functools import cache
 # Primer: v seznamu `[2, 3, 6, 8, 4, 4, 6, 7, 12, 8, 9]` kot rezultat vrne
 # podzaporedje `[2, 3, 4, 4, 6, 7, 8, 9]`.
 # -----------------------------------------------------------------------------
+def najdaljse_narascajoce_podazporedje(sez):
+    n = len(sez)
+    naj_podseznam_z_zacetkom = [[] for _ in range(n)]
+    koncni_rezultat = []
+
+    for i in range(n):
+        
 
 # -----------------------------------------------------------------------------
 # Rešitev sedaj popravite tako, da funkcija `vsa_najdaljsa` vrne seznam vseh

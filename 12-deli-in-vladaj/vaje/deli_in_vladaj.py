@@ -21,7 +21,6 @@
 #
 ###############################################################################
 
-
 ###############################################################################
 # Tabelo želimo urediti z zlivanjem (merge sort). Tabelo razdelimo na polovici,
 # ju rekurzivno uredimo in nato zlijemo z uporabo funkcije [zlij].
