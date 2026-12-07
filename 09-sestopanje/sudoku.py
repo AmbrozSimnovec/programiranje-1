@@ -186,29 +186,37 @@ class Sudoku:
 
     def ni_v_vrstici(self, vrstica: int, stevilka: int) -> bool:
         """Vrne True, če se `stevilka` še NE pojavi v dani vrstici."""
-        raise NotImplementedError()
+        return stevilka not in self.vrstica(vrstica)
 
     def ni_v_stolpcu(self, stolpec: int, stevilka: int) -> bool:
         """Vrne True, če se `stevilka` še NE pojavi v danem stolpcu."""
-        raise NotImplementedError()
+        return stevilka not in self.stolpec(stolpec)
 
     def ni_v_skatli(self, skatla: int, stevilka: int) -> bool:
         """Vrne True, če se `stevilka` še NE pojavi v dani škatli (0-8).
         Namig: `self.polja_v_skatli(skatla)`."""
-        raise NotImplementedError()
+        return stevilka not in self.skatla(skatla)
 
     def lahko_postavim(self, vrstica: int, stolpec: int, stevilka: int) -> bool:
         """Vrne True, če lahko `stevilka` postavimo na (prazno) mesto
         (vrstica, stolpec), ne da bi kršili pravila.
         Namig: `self.stevilka_skatle(vrstica, stolpec)`."""
-        raise NotImplementedError()
+        return (
+            self.ni_v_vrstici(vrstica, stevilka)
+            and self.ni_v_stolpcu(stolpec, stevilka)
+            and self.ni_v_skatli(self.stevilka_skatle(vrstica, stolpec), stevilka)
+        )
 
     # --- 2. naloga: kandidati -------------------------------------------------
 
     def kandidati(self, vrstica: int, stolpec: int) -> list[int]:
         """Vrne urejen seznam vseh številk, ki jih lahko postavimo na
         prazno mesto (vrstica, stolpec)."""
-        raise NotImplementedError()
+        return [
+            stevilka
+            for stevilka in STEVILKE
+            if self.lahko_postavim(vrstica, stolpec, stevilka)
+        ]
 
     # --- 3. naloga: ali je sudoku pravilno rešen? -----------------------------
 
@@ -216,7 +224,17 @@ class Sudoku:
         """Vrne True, če je mreža polna in v vsaki vrstici, stolpcu in škatli
         nastopa vsaka od številk 1-9 natanko enkrat.
         Namig: `self.vrstica(i)`, `self.stolpec(i)`, `self.skatla(i)`."""
-        raise NotImplementedError()
+        mnozica_stevil = set(STEVILKE)
+        for i in range(VELIKOST):
+            if (
+                set(self.vrstica(i)) == mnozica_stevil or
+                set(self.stolpec(i)) == mnozica_stevil or
+                set(self.skatla(i)) == mnozica_stevil
+            ):
+                return False
+        return True
+    
+
 
     # --- 4. naloga: preprosto sestopanje -------------------------------------
 
@@ -229,22 +247,31 @@ class Sudoku:
         if mesto is None:
             # Ni več praznih mest - sudoku je rešen.
             return True
+
         vrstica, stolpec = mesto
         for stevilka in STEVILKE:
-            # TODO: če lahko številko postavimo na to mesto, jo postavimo
-            #       in poskusimo rešiti preostanek sudokuja. Če nam uspe,
-            #       vrnemo True, sicer moramo mesto spet izprazniti.
-            raise NotImplementedError()
+            if self.lahko_postavim(vrstica, stolpec, stevilka):
+                self[mesto] = stevilka
+                if self.resi_sestopanje():
+                    return True
+            self[mesto] = None
         return False
 
     # --- 5. naloga: vsi kandidati naenkrat ------------------------------------
 
     def vsi_kandidati(self) -> dict[Mesto, list[int]]:
         """Vrne slovar, ki vsakemu praznemu mestu priredi seznam kandidatov."""
-        raise NotImplementedError()
+        kandidati = {}
+        for mesto in self.prazna_mesta():
+            kandidati[mesto] = self.kandidati(mesto[0], mesto[1])
+        return kandidati
 
     def naslednje_mesto(self, kandidati: dict[Mesto, list[int]]) -> Mesto | None:
-        raise NotImplementedError()
+        najboljse = None
+        for mesto in kandidati:
+            if najboljse is None or len(kandidati[mesto]) < len(kandidati[najboljse]):
+                najboljse = mesto
+        return mesto
 
     # --- 6. naloga: razveji in omeji -----------------------------------------
 
@@ -255,7 +282,19 @@ class Sudoku:
         povrne v začetno stanje).
         Namig: začnite s kopijo `resi_sestopanje` in jo spremenite."""
         self.korak()  # štetje korakov - pustite to vrstico
-        raise NotImplementedError()
+
+        kandidati = self.vsi_kandidati()
+        mesto = self.naslednje_mesto(kandidati)
+        if mesto is None:
+            return True
+        
+        vrstica, stolpec = mesto
+        for stevilka in self.kandidati(vrstica, stolpec, stevilka):
+            self[mesto] = stevilka
+            if self.resi_razveji_in_omeji():
+                return True
+            self[mesto] = None
+        return False
 
     # --- 7. naloga: hitrejše iskanje vseh kandidatov --------------------------
     #
@@ -265,7 +304,29 @@ class Sudoku:
 
     def vsi_kandidati_hitro(self) -> dict[Mesto, list[int]]:
         """Isto kot `vsi_kandidati`, vendar hitreje."""
-        raise NotImplementedError()
+        v_vrstici = [set() for _ in range(VELIKOST)]
+        v_stolpcu = [set() for _ in range(VELIKOST)]
+        v_skatli = [set() for _ in range(VELIKOST)]
+        prazne = []
+
+        for i in range(VELIKOST):
+            for j in range(VELIKOST):
+                stevilka = self.mreza[i][j]
+
+                if stevilka is None:
+                    prazne.append((i, j))
+                
+                else:
+                    v_vrstici[i].add(stevilka)
+                    v_stolpcu[j].add(stevilka)
+                    v_skatli[self.stevilka_skatle(i, j)].add(stevilka)
+
+        vse_stevilke = set(STEVILKE)
+        return {
+            sorted((i, j)): list(vse_stevilke - v_vrstici[i] - v_stolpcu[j] - v_skatli[self.stevilka_skatle(i, j)])
+            for i, j in prazne
+        }
+
 
     def resi_razveji_in_omeji_hitro(self) -> bool:
         """Enako kot `resi_razveji_in_omeji`, le da uporablja
